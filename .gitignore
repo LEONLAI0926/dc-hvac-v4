@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# Local secrets, passwords, tunnels & private keys (NEVER commit!)
+.env
+.env.*
+bin/
+*tunnel_id*
+*.pem
+*.key
+*.pfx
+*secret*
+*password*
+
+# Local Windows launcher scripts containing personal project IDs or passwords
+公网穿透*.bat
+云端重新部署*.bat
+局域网共享*.bat
+启动网页版.bat
+
+# Generated temporary exports & OS junk
+*.xlsx
+*.xls
+.DS_Store
+Thumbs.db

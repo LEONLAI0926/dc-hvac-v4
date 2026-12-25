@@ -1,0 +1,9 @@
+.git/
+__pycache__/
+*.pyc
+bin/
+*.bat
+*.ps1
+.venv/
+venv/
+.env*

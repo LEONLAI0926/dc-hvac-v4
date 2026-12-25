@@ -1,0 +1,6 @@
+# 默认全库所有文件均须由底稿总工 @LEONLAI0926 审核批准后方可合并至 main 主分支
+* @LEONLAI0926
+backend/ @LEONLAI0926
+data/ @LEONLAI0926
+static/ @LEONLAI0926
+.github/ @LEONLAI0926

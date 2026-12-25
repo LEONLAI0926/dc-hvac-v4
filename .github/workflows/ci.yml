@@ -1,0 +1,38 @@
+name: V4 Calculation Engine & Export CI
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run 6-Scheme 8760h Engine & Quick Excel Smoke Test
+        run: |
+          python -c "
+          import sys
+          sys.path.insert(0, 'backend')
+          from engine import get_default_config, load_weather_presets, run_full_simulation
+          from exporter import export_quick_report_excel
+          w = load_weather_presets()['dongguan']
+          cfg = get_default_config()
+          for mode in ['冷备运行(N台满载)', '热备运行(N+M全开均载)']:
+              cfg['params']['standby_mode'] = mode
+              res = run_full_simulation(cfg, w)
+              assert len(res['schemes']) == 6, 'Expected 6 schemes'
+              for sc in res['schemes']:
+                  assert 1.0 < sc['kpis']['pue'] < 2.5, f'Abnormal PUE: {sc}'
+          xb = export_quick_report_excel(cfg, res)
+          assert xb[:2] == b'PK' and len(xb) > 10000, 'Invalid Excel export'
+          print('CI PASS: All 6 schemes + Cold/Hot standby + Quick Excel verified!')
+          "

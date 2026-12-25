@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数据中心暖通负荷与六大冷源8760逐时PUE/WUE全耦合计算平台 V4 Web</title>
+  <link rel="stylesheet" href="/static/styles.css?v=4" />
+  <script src="/static/vendor/echarts.min.js"></script>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Left Navigation Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-badge">HVAC V4 · 6-SOURCE COUPLING</span>
+      <h1>数据中心暖通负荷与<br/>六大冷源全耦合平台</h1>
+      <p>8760h 逐时 PUE · WUE · 四组参考机型 · IEC</p>
+    </div>
+    <nav class="nav-list">
+      <button class="nav-item active" data-tab="dashboard"><span class="nav-icon">📊</span><span>00 项目总览驾驶舱</span></button>
+      <button class="nav-item" data-tab="loads"><span class="nav-icon">🏢</span><span>02 机房负荷与末端校核</span></button>
+      <button class="nav-item" data-tab="coldsource"><span class="nav-icon">❄️</span><span>03~08 六大冷源与水处理</span></button>
+      <button class="nav-item" data-tab="chief"><span class="nav-icon">🏛️</span><span>09 总工深化校核与提资</span></button>
+      <button class="nav-item" data-tab="hourly"><span class="nav-icon">📈</span><span>10 8760工况与月度对比</span></button>
+      <button class="nav-item" data-tab="copdb"><span class="nav-icon">📚</span><span>12 实测冷机/氟泵/IEC库</span></button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="pill-live"><span class="dot-live"></span>V4 六套 8760h 引擎就绪</div>
+      <div>内嵌行业典型冷机/参考机型A/B/C/D<br/>及 IEC 实测曲线 · 一键导出 V4 Excel</div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="main-area">
+    <!-- Top Sticky Action Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <input id="projectName" class="proj-input" type="text" value="华南51MW智算中心暖通全耦合示例项目" title="点击修改项目名称" />
+
+        <div class="ctrl-chip">
+          <label>气象城市</label>
+          <select id="weatherSelect"></select>
+          <label for="weatherUpload" class="btn btn-outline btn-sm" style="margin:0;padding:2px 7px;">上传8760表</label>
+          <input id="weatherUpload" type="file" accept=".xlsx,.xlsm,.csv" style="display:none" />
+        </div>
+
+        <div class="ctrl-chip">
+          <label>IT负载率</label>
+          <input id="itLoadRange" type="range" min="30" max="100" step="5" value="100" />
+          <strong id="itLoadLabel" style="color:var(--teal-600);min-width:38px;text-align:right;">100%</strong>
+        </div>
+
+        <div class="ctrl-chip">
+          <label>运行模式</label>
+          <select id="standbyModeSel">
+            <option value="冷备运行(N台满载)">冷备(N台满载)</option>
+            <option value="热备运行(N+M全开均载)">热备(全开均载)</option>
+          </select>
+        </div>
+
+        <span id="topTerminalBadge" class="badge badge-ok">✓ 全楼末端满足</span>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btnSaveJson" class="btn btn-outline btn-sm" title="将当前项目所有房间、末端与冷源配置保存为 JSON 文件（便于存云盘或复用）">💾 存方案</button>
+        <label for="loadJsonInput" class="btn btn-outline btn-sm" style="margin:0;" title="导入此前保存的项目 JSON 配置文件">📂 载入</label>
+        <input id="loadJsonInput" type="file" accept=".json" style="display:none" />
+        <button id="btnExportQuick" class="btn btn-teal" title="约0.5秒生成，含六方案比选总览、原生图表、机房末端校核、六大冷源设备水处理、四组参考机型PK及总工提资清单">
+          ⬇ 导出六方案比选报表 (.xlsx)
+        </button>
+        <button id="btnExportFull" class="btn btn-primary" title="完整生成17个工作表（含V3全原生8760联动公式+SHU四组参考机型+IEC+六方案总览及总工提资表）">
+          ⬇ 导出 V4 全耦合公式版 (.xlsx)
+        </button>
+      </div>
+    </header>
+
+    <main class="content-wrap">
+      <!-- ==================== TAB 00: DASHBOARD ==================== -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <div id="kpiStrip" class="kpi-grid"></div>
+
+        <!-- 6-Scheme Comparison Table -->
+        <div class="card">
+          <div class="card-hdr">
+            <h2>一、六大冷源系统全维度 KPI 同台比选矩阵（8760h 六套引擎实时并发联动）</h2>
+            <span id="weatherMetaLabel" style="font-size:12px;color:var(--muted);"></span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <div class="table-wrap">
+              <table id="compTable">
+                <thead>
+                  <tr>
+                    <th class="left">冷源方案</th>
+                    <th class="left">当前架构 / 水温 / 厂家</th>
+                    <th>全年加权 PUE</th>
+                    <th>夏/冬峰值 PUE</th>
+                    <th>制冷因子 CLF</th>
+                    <th>原水 WUE<br/>(L/kWh)</th>
+                    <th>净水 WUE</th>
+                    <th>年总耗电<br/>(GWh)</th>
+                    <th>年原水<br/>(万m³)</th>
+                    <th>12h峰值水<br/>(m³)</th>
+                    <th>年电+水费<br/>(万元)</th>
+                    <th>冷源+水处理<br/>CAPEX(万)</th>
+                    <th id="thTco">10年TCO<br/>(万元)</th>
+                    <th class="center">自动评优标签</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ECharts Row 1 -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr">
+              <h2>二、六大冷源全年加权 PUE 与原水 WUE 横向对比</h2>
+              <span class="badge badge-blue">实时联动</span>
+            </div>
+            <div class="card-body"><div id="chartPueWue" class="chart-box"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-hdr">
+              <h2>三、1~12 月六大冷源系统月度曲线趋势</h2>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-sm btn-primary" id="btnMonthPue">月度 PUE</button>
+                <button class="btn btn-sm btn-outline" id="btnMonthWue">月度原水 WUE</button>
+              </div>
+            </div>
+            <div class="card-body"><div id="chartMonthly" class="chart-box"></div></div>
+          </div>
+        </div>
+
+        <!-- Primary Scheme Deep-Dive + ECharts Row 2 -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr">
+              <h2>四、主选方案 PUE 8项能耗拆解</h2>
+              <select id="primarySchemeSel" class="cell-inp blue" style="width:215px;text-align:left;font-weight:700;">
+                <option value="0">方案1：风液同源/水冷DX</option>
+                <option value="1" selected>方案2：离心冷机+板换+塔</option>
+                <option value="2">方案3：风冷冷机+冷却塔</option>
+                <option value="3">方案4：风冷氟泵磁悬浮多联</option>
+                <option value="4">方案5：一拖一风冷氟泵(SHU)</option>
+                <option value="5">方案6：间接蒸发冷(IEC/AHU)</option>
+              </select>
+            </div>
+            <div class="card-body">
+              <div id="chartBreakdown" class="chart-box-sm"></div>
+              <div class="table-wrap" style="margin-top:10px;">
+                <table id="breakdownTable">
+                  <thead>
+                    <tr><th class="left">能耗分项</th><th>年耗电(MWh)</th><th>平均功率(kW)</th><th>占比</th><th>PUE贡献</th></tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr">
+              <h2>五、全生命周期 TCO 构成与水耗/碳排核算</h2>
+              <span id="primaryCarbonBadge" class="badge badge-blue"></span>
+            </div>
+            <div class="card-body">
+              <div id="chartTco" class="chart-box-sm"></div>
+              <div class="table-wrap" style="margin-top:10px;">
+                <table id="waterEcoTable">
+                  <thead>
+                    <tr><th class="left">水耗 / 碳排 / 经济核算项</th><th>全年核算值</th><th class="center">单位</th><th class="left">关键指标说明</th></tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 02: LOADS & TERMINALS ==================== -->
+      <section id="tab-loads" class="tab-panel">
+        <div class="card">
+          <div class="card-hdr">
+            <h2>表一、数据机房区逐房间冷负荷与末端（风冷末端 + 液冷CDU）选型校核表</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btnAutoSizeTerm" class="btn btn-teal btn-sm">⚡ 一键按满足校核配齐所有末端</button>
+              <button id="btnAddRoom" class="btn btn-outline btn-sm">＋ 新增机房行</button>
+              <button id="btnLoadLoudi48" class="btn btn-primary btn-sm">📍 华中20.45MW示例(288液冷·磁浮&lt;1.2)</button>
+              <button id="btnLoadLoudi78" class="btn btn-outline btn-sm">📍 华中20.45MW示例(468液冷·全方案&lt;1.2)</button>
+              <button id="btnResetDefault" class="btn btn-outline btn-sm">↺ 华南51MW示例</button>
+            </div>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <div class="table-wrap">
+              <table id="roomsTable">
+                <thead>
+                  <tr>
+                    <th>楼层</th><th class="left">机房名称</th><th>面积(㎡)</th><th>层高(m)</th>
+                    <th>A柜kW</th><th>A柜数</th><th>A液冷%</th>
+                    <th>B柜kW</th><th>B柜数</th><th>B液冷%</th>
+                    <th>总IT(kW)</th><th>液冷IT</th><th>风冷冷负荷</th>
+                    <th>风冷单台kW</th><th>风冷主用</th><th>风冷备用</th><th>风冷校核比</th><th class="center">风冷判定</th>
+                    <th>CDU单台kW</th><th>CDU主用</th><th>CDU备用</th><th>液冷校核比</th><th class="center">CDU判定</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <h2>表二、配电房 / 电池室电气发热量与空调末端校核表</h2>
+            <button id="btnAddElec" class="btn btn-outline btn-sm">＋ 新增配电区</button>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <div class="table-wrap">
+              <table id="elecTable">
+                <thead>
+                  <tr>
+                    <th>楼层</th><th class="left">区域名称</th><th>面积(㎡)</th><th>围护(W/㎡)</th>
+                    <th>变/低压发热</th><th>UPS/HVDC发热</th><th>固定发热</th><th>总冷负荷(kW)</th>
+                    <th>单台冷量kW</th><th>主用台数</th><th>备用台数</th><th>配置总冷量</th><th>校核比</th><th class="center">满足判定</th><th>操作</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <h2>表三、全局运行策略、水处理产水率、电水价、碳排与 PLF/OLF 总控参数</h2>
+            <span style="font-size:11.5px;color:var(--muted);">修改任意参数自动重算四大冷源 8760h 并同步至导出 Excel</span>
+          </div>
+          <div class="card-body">
+            <div id="globalParamsGrid" class="param-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 03~08: 6 COLD SOURCES ==================== -->
+      <section id="tab-coldsource" class="tab-panel">
+        <div class="subtabs" id="csSubtabs" style="flex-wrap:wrap;">
+          <button type="button" class="subtab-btn active" data-cs="0" onclick="selectColdSource(0)">方案1：风液同源 / 水冷DX双冷源</button>
+          <button type="button" class="subtab-btn" data-cs="1" onclick="selectColdSource(1)">方案2：离心冷机+板换+塔</button>
+          <button type="button" class="subtab-btn" data-cs="2" onclick="selectColdSource(2)">方案3：风冷冷机+冷却塔</button>
+          <button type="button" class="subtab-btn" data-cs="3" onclick="selectColdSource(3)">方案4：风冷氟泵磁悬浮多联</button>
+          <button type="button" class="subtab-btn" data-cs="4" onclick="selectColdSource(4)">方案5：一拖一风冷氟泵(SHU·四组参考机型)</button>
+          <button type="button" class="subtab-btn" data-cs="5" onclick="selectColdSource(5)">方案6：间接蒸发冷(IEC/AHU)</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-hdr"><h2 id="csConfigTitle">冷源运行架构与水温工况配置</h2></div>
+            <div class="card-body">
+              <div id="csConfigForm" class="param-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));"></div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-hdr">
+              <h2 id="csCurveTitle">当前工况动态 COP / EER 曲线与实时能效预览</h2>
+              <span id="csLiveKpi" class="badge badge-ok"></span>
+            </div>
+            <div class="card-body">
+              <div id="chartCsCop" class="chart-box-sm"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="csVendorPkCard" style="margin-top:16px;display:none;">
+          <div class="card-hdr">
+            <h2 id="csVendorPkTitle">四组参考机型同工况一键比选（参考机型A / B / C / D）</h2>
+            <span class="badge badge-ok">点击任意参考机型直接切换应用</span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <div class="table-wrap">
+              <table id="csVendorPkTable">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+          <div class="card-hdr">
+            <h2>板式换热器端差选择与一/二次侧进出口温度及热工选型表（实时联动上方端差下拉）</h2>
+            <span class="badge badge-blue">含外置板换 &amp; 液冷CDU板换</span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <div class="table-wrap">
+              <table id="csHxTable">
+                <thead>
+                  <tr>
+                    <th class="left">板换用途 / 位置</th><th class="center">状态</th><th>换热量(kW)</th><th>主/备(台)</th>
+                    <th class="center">一次侧进/出水(℃)<br/>(冷源侧)</th><th class="center">二次侧回/供水(℃)<br/>(负荷侧)</th>
+                    <th>设计端差<br/>ΔT_hx(℃)</th><th>LMTD(℃)</th><th>一/二次流量<br/>(m³/h)</th>
+                    <th>单台/总换热<br/>面积(㎡)</th><th>单侧水阻<br/>(kPa)</th><th class="left">板片材质与说明</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <h2 id="csMainEquipTitle">100% 满载核心主设备选型清单（自动匹配国标电机功率）</h2>
+            <span id="csMainCapexBadge" class="badge badge-blue"></span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <div class="table-wrap">
+              <table id="csMainEquipTable">
+                <thead>
+                  <tr>
+                    <th>序号</th><th class="left">核心主设备名称</th><th>100%设计需求</th><th class="center">单位</th>
+                    <th>单台规格</th><th>单台功率(kW)</th><th>主用</th><th>备用</th><th>总数</th>
+                    <th>主用总能力</th><th class="center">校核</th><th>参考单价(万)</th><th>投资估算(万)</th><th class="left">选型依据</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <h2>配套辅助水处理系统（超滤UF / 软化水 / RO纯水 / 智能加药 / 旁滤 / 定压补水 / 12h水池）同步选型</h2>
+            <span id="csWtCapexBadge" class="badge badge-blue"></span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <div class="table-wrap">
+              <table id="csWtEquipTable">
+                <thead>
+                  <tr>
+                    <th>序号</th><th class="left">辅助水处理设备名称</th><th>100%设计需求</th><th class="center">单位</th>
+                    <th>单台规格</th><th>单台功率(kW)</th><th>主用</th><th>备用</th><th>总数</th>
+                    <th>设备总能力</th><th class="center">校核</th><th>参考单价(万)</th><th>投资估算(万)</th><th class="left">选型与水质标准</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 07: CHIEF ENGINEER REVIEW & INTERFACES ==================== -->
+      <section id="tab-chief" class="tab-panel">
+        <div class="card">
+          <div class="card-hdr">
+            <h2>一、暖通设计总工专业评审结论与国家/东数西算 PUE·WUE 合规性判定</h2>
+            <span class="badge badge-ok">GB 50174 / GB 50736 校核</span>
+          </div>
+          <div class="card-body">
+            <div id="chiefAdvisories" style="display:grid;gap:8px;margin-bottom:14px;"></div>
+            <div class="table-wrap">
+              <table id="chiefComplianceTable">
+                <thead>
+                  <tr><th class="left">冷源方案</th><th>全年加权 PUE</th><th class="center">PUE 合规等级</th><th>全年原水 WUE</th><th class="center">WUE 节水评价</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <h2>二、四大方案板式换热器一/二次侧温度、端差 ΔT_hx 及换热面积汇总对照表</h2>
+            <span class="badge badge-blue">含隔离板换 / 自然冷板换 / 液冷CDU板换</span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <div class="table-wrap">
+              <table id="chiefHxMasterTable">
+                <thead>
+                  <tr>
+                    <th class="left">所属方案</th><th class="left">板换名称 / 用途</th><th class="center">启用</th><th>设计换热量(kW)</th><th>主+备</th>
+                    <th class="center">一次侧进/出水(℃)</th><th class="center">二次侧回/供水(℃)</th>
+                    <th>端差ΔT_hx</th><th>LMTD</th><th>总换热面积(㎡)</th><th>水阻(kPa)</th><th class="left">材质与工况说明</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr"><h2>三、水力管网主干管径（双环路N+1）、经济流速与闭式水容量核算</h2></div>
+            <div class="card-body" style="padding:0;">
+              <div class="table-wrap">
+                <table id="chiefHydTable">
+                  <thead>
+                    <tr><th class="left">方案</th><th class="left">主干管环路</th><th>总流量(m³/h)</th><th class="center">双管管径</th><th>流速(m/s)</th><th>比摩阻(Pa/m)</th><th>水容量(m³)</th><th class="center">流速校核</th></tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr">
+              <h2>四、冬季防冻（乙二醇选型）与机房露点防结露安全裕度校核</h2>
+              <span id="chiefFreezeBadge" class="badge badge-blue"></span>
+            </div>
+            <div class="card-body">
+              <div id="chiefGlycolBox" style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:10px;line-height:1.6;"></div>
+              <div class="table-wrap">
+                <table id="chiefCondTable">
+                  <thead>
+                    <tr><th class="left">冷源方案</th><th>末端供水(℃)</th><th>机房露点(℃)</th><th>安全裕度(℃)</th><th class="center">防结露判定</th><th class="left">保温与控制要求</th></tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr"><h2>五、提结构 / 建筑专业：冷源占地面积、屋面均布荷载与水池提资表</h2></div>
+            <div class="card-body" style="padding:0;">
+              <div class="table-wrap">
+                <table id="chiefStructTable">
+                  <thead>
+                    <tr><th class="left">冷源方案</th><th>室外占地(㎡)</th><th>室外湿重(t)</th><th>屋面荷载(kN/㎡)</th><th>冷站机房(㎡)</th><th>蓄冷罐满水(t)</th><th>12h水池(㎡)</th><th class="left">提结构建议</th></tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr"><h2>六、提电气专业：暖通总装机、峰值负荷、UPS连续供冷与变压器提资表</h2></div>
+            <div class="card-body" style="padding:0;">
+              <div class="table-wrap">
+                <table id="chiefElecTable">
+                  <thead>
+                    <tr><th class="left">冷源方案</th><th>总装机(kW)</th><th>夏季峰值(kW)</th><th>连续供冷UPS(kW)</th><th>推荐变压器(kVA)</th><th class="left">供电等级与柴发建议</th></tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 07~11: 8760 HOURLY & MONTHLY ==================== -->
+      <section id="tab-hourly" class="tab-panel">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr"><h2>四大冷源全年 8760h 运行模式小时数分布（自然冷 / 混合 / 机械）</h2></div>
+            <div class="card-body"><div id="chartModes" class="chart-box"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-hdr"><h2>07 新风预处理与恒湿机系统全年 8760h 仿真指标（四冷源共用）</h2></div>
+            <div class="card-body">
+              <div class="table-wrap">
+                <table id="freshAirTable">
+                  <thead><tr><th class="left">新风与恒湿指标</th><th>全年核算值</th><th class="center">单位</th><th class="left">工程说明</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr"><h2>1~12 月六大冷源系统月度气象与 PUE 完整明细表</h2></div>
+          <div class="card-body" style="padding:0;">
+            <div class="table-wrap">
+              <table id="monthlyDetailTable">
+                <thead>
+                  <tr>
+                    <th>月份</th><th>平均干球(℃)</th><th>平均湿球(℃)</th><th>月IT耗电(MWh)</th>
+                    <th>方案1 PUE</th><th>方案2 PUE</th><th>方案3 PUE</th><th>方案4 PUE</th><th>方案5 PUE</th><th>方案6 PUE</th>
+                    <th class="center">当月最低PUE方案</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 12: COP DATABASE ==================== -->
+      <section id="tab-copdb" class="tab-panel">
+        <div class="card">
+          <div class="card-hdr"><h2>一、水冷离心式 / 磁悬浮 / 高温水冷水机组典型多工况 COP 数据库（行业典型水冷离心/磁悬浮基准曲线）</h2></div>
+          <div class="card-body" style="padding:0;">
+            <div class="table-wrap">
+              <table id="copWcTable">
+                <thead>
+                  <tr>
+                    <th class="left">冷机类型</th><th class="center">冷冻水温</th><th>供/回温差</th>
+                    <th>CEFT≤18℃</th><th>18~21℃</th><th>21~24℃</th><th>24~27℃</th><th>27~30℃</th><th>32℃满载</th>
+                    <th>部分负载增益</th><th class="left">典型曲线参考说明（支持用户自定义替换）</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr"><h2>二、风冷磁悬浮 / 风冷自然冷螺杆机组典型多工况 EER 数据库（行业风冷磁悬浮基准 等）</h2></div>
+          <div class="card-body" style="padding:0;">
+            <div class="table-wrap">
+              <table id="copAcTable">
+                <thead>
+                  <tr>
+                    <th class="left">风冷冷机类型</th><th class="center">冷冻水温</th><th>自然冷温差</th>
+                    <th>Tdb≤10℃</th><th>10~15℃</th><th>15~20℃</th><th>20~25℃</th><th>25~30℃</th><th>35℃满载</th>
+                    <th class="left">典型曲线参考说明（支持用户自定义替换）</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr"><h2>三、风冷氟泵磁悬浮多联系统（典型磁悬浮多联 450kW + 室内风墙）广州实测多负载率 COP 曲线</h2></div>
+          <div class="card-body" style="padding:0;">
+            <div class="table-wrap">
+              <table id="copVrfTable">
+                <thead>
+                  <tr>
+                    <th>档位</th><th class="center">室外干球区间</th><th>100%负载主机COP</th><th>75%负载主机COP</th><th>50%负载主机COP</th>
+                    <th>喷淋增效比</th><th>喷淋耗水(kg/h)</th><th class="left">运行模式</th><th class="left">数据来源</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h2>四、水冷 DX 双冷源（250kW，含压机+风机）17 点水进温实测 COP 曲线（17~33℃）</h2></div>
+          <div class="card-body" style="padding:0;">
+            <div class="table-wrap">
+              <table id="copDxDualTable">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr"><h2>五、一拖一风冷氟泵（SHU 200kW）四组参考机型多温度/多负荷率 COP 对照表（参考机型A/B/C/D）</h2></div>
+          <div class="card-body" style="padding:0;">
+            <div class="table-wrap">
+              <table id="copShuTable">
+                <thead>
+                  <tr>
+                    <th class="left">参考机型</th><th class="center">负荷率</th>
+                    <th>5℃</th><th>10℃</th><th>15℃</th><th>20℃</th><th>25℃</th><th>30℃</th><th>35℃</th><th>40℃</th>
+                    <th class="left">典型曲线参考说明</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr"><h2>六、间接蒸发冷却机组（IEC/AHU 250kW）干/湿/DX 三工况与冷备/热备实测参数表</h2></div>
+          <div class="card-body" style="padding:0;">
+            <div class="table-wrap">
+              <table id="copIecTable">
+                <thead>
+                  <tr>
+                    <th class="left">运行模式</th><th>单台冷量(kW)</th><th>内风机(kW)</th><th>喷淋泵(kW)</th>
+                    <th>干→湿切换干球</th><th>湿→DX切换湿球</th><th>干冷5℃ EER</th><th>湿冷14℃ EER</th><th>湿+DX25℃ EER</th><th class="left">典型曲线参考说明</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+      <footer style="margin-top:20px;padding:12px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:11.5px;color:#64748b;line-height:1.6;">
+        <strong>⚠ 数据与工程免责声明：</strong>本平台为开源暖通热工计算与方案前期评估工具，内置性能曲线及气象示例均为<strong>行业典型模拟参考值</strong>，不代表任何具体设备厂家的实测承诺，亦不构成正式施工图设计或商务报价依据。实际工程项目请以正规设计院计算书及设备厂家正式确认的选型单为准；开源图表库基于 Apache ECharts (Apache-2.0)。
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- Floating Status Toast -->
+<div id="toast" class="toast"><span class="spinner" id="toastSpinner"></span><span id="toastText">计算中...</span></div>
+
+<script src="/static/app.js?v=7"></script>
+</body>
+</html>
