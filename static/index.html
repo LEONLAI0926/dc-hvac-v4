@@ -23,6 +23,7 @@
       <button class="nav-item" data-tab="chief"><span class="nav-icon">🏛️</span><span>09 总工深化校核与提资</span></button>
       <button class="nav-item" data-tab="hourly"><span class="nav-icon">📈</span><span>10 8760工况与月度对比</span></button>
       <button class="nav-item" data-tab="copdb"><span class="nav-icon">📚</span><span>12 实测冷机/氟泵/IEC库</span></button>
+      <button class="nav-item" data-tab="guide"><span class="nav-icon">📖</span><span>使用指南与操作说明</span></button>
     </nav>
     <div class="sidebar-footer">
       <div class="pill-live"><span class="dot-live"></span>V4 六套 8760h 引擎就绪</div>
@@ -62,6 +63,7 @@
       </div>
 
       <div class="topbar-right">
+        <button id="btnOpenGuide" class="btn btn-outline btn-sm" onclick="jumpToTab('guide')" title="查看 5 分钟快速上手操作指南与常见问题">📖 操作指南</button>
         <button id="btnSaveJson" class="btn btn-outline btn-sm" title="将当前项目所有房间、末端与冷源配置保存为 JSON 文件（便于存云盘或复用）">💾 存方案</button>
         <label for="loadJsonInput" class="btn btn-outline btn-sm" style="margin:0;" title="导入此前保存的项目 JSON 配置文件">📂 载入</label>
         <input id="loadJsonInput" type="file" accept=".json" style="display:none" />
@@ -601,6 +603,107 @@
           </div>
         </div>
       </section>
+      <!-- ==================== TAB GUIDE: USER MANUAL ==================== -->
+      <section id="tab-guide" class="tab-panel">
+        <div class="card">
+          <div class="card-hdr">
+            <h2>📖 数据中心暖通 V4 全耦合计算平台 — 5 分钟快速上手指南</h2>
+            <span class="badge badge-ok">零门槛 · 5 步出图出表</span>
+          </div>
+          <div class="card-body">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:16px;">
+              <div style="background:#f8fafc;border:1px solid var(--border);border-top:4px solid #1b365d;border-radius:10px;padding:14px;">
+                <div style="font-size:12px;font-weight:800;color:#1b365d;margin-bottom:6px;">STEP 1 · 选气象与运行策略</div>
+                <div style="font-size:12.5px;color:#334155;line-height:1.65;">
+                  在顶部栏修改<strong>项目名称</strong>，下拉选择城市气象（或点 <strong>「上传8760表」</strong> 导入本项目 `.xlsx/.csv` 逐时气象），拖动 <strong>IT 负载率</strong>，并可一键切换 <strong>冷备 / 热备运行</strong>。
+                </div>
+              </div>
+              <div style="background:#f8fafc;border:1px solid var(--border);border-top:4px solid #2563eb;border-radius:10px;padding:14px;">
+                <div style="font-size:12px;font-weight:800;color:#2563eb;margin-bottom:6px;">STEP 2 · 录负荷与末端校核</div>
+                <div style="font-size:12.5px;color:#334155;line-height:1.65;">
+                  进入 <strong>「02 机房负荷与末端校核」</strong>，填写各层面积、风冷/液冷机柜 kW 与台数及配电房发热量，直接点 <strong>「⚡ 一键按满足校核配齐所有末端」</strong>，顶部变绿即全部满足。
+                </div>
+              </div>
+              <div style="background:#f8fafc;border:1px solid var(--border);border-top:4px solid #0d9488;border-radius:10px;padding:14px;">
+                <div style="font-size:12px;font-weight:800;color:#0d9488;margin-bottom:6px;">STEP 3 · 切换六大冷源调工况</div>
+                <div style="font-size:12.5px;color:#334155;line-height:1.65;">
+                  进入 <strong>「03~08 六大冷源与水处理」</strong>，自由切换 6 大架构，调整冷冻水温（7/12~27/37℃）、板换端差（1.0~2.5℃）、开/闭塔或无水干冷器，并自动配齐水处理与 12h 水池。
+                </div>
+              </div>
+              <div style="background:#f8fafc;border:1px solid var(--border);border-top:4px solid #d97706;border-radius:10px;padding:14px;">
+                <div style="font-size:12px;font-weight:800;color:#b45309;margin-bottom:6px;">STEP 4 · 看总工校核与跨专业提资</div>
+                <div style="font-size:12.5px;color:#334155;line-height:1.65;">
+                  进入 <strong>「09 总工深化校核与提资」</strong>，直接查看 PUE/WUE 合规等级、板换一/二次侧进出口温度、双环路主干管径、冬季乙二醇防冻与防结露、以及提结构/提电气清单。
+                </div>
+              </div>
+              <div style="background:#f8fafc;border:1px solid var(--border);border-top:4px solid #059669;border-radius:10px;padding:14px;">
+                <div style="font-size:12px;font-weight:800;color:#059669;margin-bottom:6px;">STEP 5 · 存方案与一键导出 Excel</div>
+                <div style="font-size:12.5px;color:#334155;line-height:1.65;">
+                  点右上角 <strong>「💾 存方案」</strong> 可导出 JSON 随时复用；点 <strong>「⬇ 导出六方案比选报表」</strong>（1秒极速汇报版）或 <strong>「⬇ 导出 V4 全耦合公式版」</strong>（17页含原生 8760h 公式）。
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" onclick="jumpToTab('dashboard')">→ 去 00 驾驶舱看六方案 PK</button>
+              <button class="btn btn-teal btn-sm" onclick="jumpToTab('loads')">→ 去 02 录入我的项目负荷</button>
+              <button class="btn btn-outline btn-sm" onclick="jumpToTab('coldsource')">→ 去 03~08 调整六大冷源参数</button>
+              <button class="btn btn-outline btn-sm" onclick="jumpToTab('chief')">→ 去 09 查看总工提资清单</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr"><h2>二、工程核心口径与高频问答（FAQ）</h2></div>
+            <div class="card-body" style="display:grid;gap:10px;font-size:12.5px;line-height:1.65;color:#334155;">
+              <div style="background:#f8fafc;border-left:4px solid #0d9488;padding:10px 12px;border-radius:6px;">
+                <strong>Q1：界面上的「液冷机柜整柜 IT 占比」是什么意思？</strong><br/>
+                主口径按 <code>液冷机柜整柜总 IT ÷ 全楼总 IT</code> 统计（方便对齐工艺平面排布）；机柜内部散热（例如风液比 3:7，即 70% 进液冷 CDU、30% 归风冷残热）由后台自动严格拆分核算，不重不漏。
+              </div>
+              <div style="background:#f8fafc;border-left:4px solid #2563eb;padding:10px 12px;border-radius:6px;">
+                <strong>Q2：「冷备运行」与「热备运行」切换有什么作用？</strong><br/>
+                <strong>冷备</strong>按 N 台 100% 满载运行；<strong>热备</strong>按 N+M 台全开均载运行（系统自动按表一冗余比折算单机负荷率，如 78%~80%）。氟泵、IEC、磁悬浮冷机在热备下因风机三次方降耗与换热裕量增大，可直观看到降 PUE 收益及 IEC 喷淋水耗变化。
+              </div>
+              <div style="background:#f8fafc;border-left:4px solid #d97706;padding:10px 12px;border-radius:6px;">
+                <strong>Q3：如何上传我自己项目城市的 8760h 气象表？</strong><br/>
+                点击顶部 <strong>「上传8760表」</strong>，支持 <code>.xlsx / .csv</code> 文件，表内含 8760 行逐时气象（干球温度、湿球温度或相对湿度、含湿量/焓值即可，系统自动识别常见表头并按海拔修正空气密度）。
+              </div>
+              <div style="background:#f8fafc;border-left:4px solid #7c3aed;padding:10px 12px;border-radius:6px;">
+                <strong>Q4：两份导出的 Excel 有什么区别？</strong><br/>
+                <strong>六方案比选报表 (.xlsx)</strong>：约 1 秒生成，9 个精炼工作表 + 原生柱状/折线图，适合直接做汇报和方案比选；<br/>
+                <strong>V4 全耦合公式版 (.xlsx)</strong>：17 个完整工作表，保留完整 8760h 原生 Excel 联动公式与下拉菜单，适合存档审查及离线二次改数。
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr"><h2>三、六大冷源选型定位速查 &amp; 开源共建说明</h2></div>
+            <div class="card-body">
+              <div class="table-wrap" style="margin-bottom:12px;">
+                <table>
+                  <thead>
+                    <tr><th class="left">冷源方案</th><th class="left">核心优势与推荐适用场景</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td class="left"><strong>方案1：风液同源 / 水冷DX</strong></td><td class="left">一机两用（高液冷比风液同源 / 零液冷比纯水冷DX），系统极简、无冷机、初投资低。</td></tr>
+                    <tr><td class="left"><strong>方案2：离心冷机+板换+塔</strong></td><td class="left">大型/超大型数据中心中高温水（15/21、18/24℃）低 PUE 标杆，支持自由冷切换。</td></tr>
+                    <tr><td class="left"><strong>方案3：风冷冷机+冷却塔</strong></td><td class="left">缺水地区、无冷冻机房或屋面承重受限场景；液冷侧切干冷器可实现全楼近零耗水。</td></tr>
+                    <tr><td class="left"><strong>方案4：风冷氟泵磁悬浮多联</strong></td><td class="left">模块化分期建设友好，支持多组曲线对比与夏季微喷淋增效，低负载能效高。</td></tr>
+                    <tr><td class="left"><strong>方案5：一拖一风冷氟泵(SHU)</strong></td><td class="left">运营商/金融高可靠主流方案，一拖一无跨机风险，热备均载降 PUE 显著且极省水。</td></tr>
+                    <tr><td class="left"><strong>方案6：间接蒸发冷(IEC/AHU)</strong></td><td class="left">干/湿/DX 三工况自动切换，干冷气候与中高密风冷机房节能王牌，自带 12h/24h 水池校核。</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:10px 12px;font-size:12px;color:#0f766e;line-height:1.65;">
+                <strong>🤝 欢迎反馈建议与参与优化：</strong><br/>
+                • 国内免翻墙仓库（Gitee）：<a href="https://gitee.com/LEONLAI0926/dc-hvac-v4" target="_blank" style="color:#0f766e;font-weight:700;">https://gitee.com/LEONLAI0926/dc-hvac-v4</a><br/>
+                • 国际开源仓库（GitHub）：<a href="https://github.com/LEONLAI0926/dc-hvac-v4" target="_blank" style="color:#0f766e;font-weight:700;">https://github.com/LEONLAI0926/dc-hvac-v4</a><br/>
+                • 提建议请直接在仓库点 <strong>Issues</strong> 留言；贡献曲线/代码请 <strong>Fork → 提交 Pull Request</strong>（主分支底稿受保护审核合入）。
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
       <footer style="margin-top:20px;padding:12px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:11.5px;color:#64748b;line-height:1.6;">
         <strong>⚠ 数据与工程免责声明：</strong>本平台为开源暖通热工计算与方案前期评估工具，内置性能曲线及气象示例均为<strong>行业典型模拟参考值</strong>，不代表任何具体设备厂家的实测承诺，亦不构成正式施工图设计或商务报价依据。实际工程项目请以正规设计院计算书及设备厂家正式确认的选型单为准；开源图表库基于 Apache ECharts (Apache-2.0)。
       </footer>
@@ -611,6 +714,6 @@
 <!-- Floating Status Toast -->
 <div id="toast" class="toast"><span class="spinner" id="toastSpinner"></span><span id="toastText">计算中...</span></div>
 
-<script src="/static/app.js?v=7"></script>
+<script src="/static/app.js?v=8"></script>
 </body>
 </html>

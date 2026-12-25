@@ -1017,6 +1017,11 @@ window.selectColdSource = function(idx) {
   setTimeout(resizeVisibleCharts, 30);
 };
 
+window.jumpToTab = function(tabName) {
+  const btn = document.querySelector(`.nav-item[data-tab="${tabName}"]`);
+  if (btn) btn.click();
+};
+
 // ---------------- Event Wiring ----------------
 document.addEventListener("DOMContentLoaded", () => {
   // Sidebar tab switching
